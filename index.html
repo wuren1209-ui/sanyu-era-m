@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>三余紀元 M — 完整系統整合版</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0f131a; color: #e8eef7; margin: 0; padding: 14px; }
+    h1, h2, h3 { margin: 8px 0; }
+    .panel { background: #18202c; border: 1px solid #2a3649; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+    .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+    .card { background: #121822; border: 1px solid #2b384d; border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 3px; }
+    .val { font-weight: 700; color: #ffffff; }
+    .sub { font-size: 12px; color: #9fb0c8; }
+    .badge { background: #223044; border: 1px solid #394f6e; border-radius: 4px; padding: 3px 8px; font-size: 12px; }
+    .btn { background: #263447; color: #e8eef7; border: 1px solid #3c516e; border-radius: 5px; padding: 5px 10px; cursor: pointer; font-size: 12px; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn.pri { background: #2563eb; border-color: #3b82f6; }
+    .btn.gold { background: #b45309; border-color: #d97706; }
+    .btn.toggle-on { background: #15803d; border-color: #22c55e; }
+    select, input { background: #0f141d; color: #e8eef7; border: 1px solid #394f6e; border-radius: 4px; padding: 4px 6px; font-size: 12px; }
+    #battleLog { background: #0b0e14; border: 1px solid #243042; border-radius: 6px; padding: 8px; height: 180px; overflow-y: auto; font-size: 12px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <h1>三余紀元 M</h1>
+
+  <!-- 角色狀態與 BUFF -->
+  <div class="panel">
+    <div class="row" id="statusBar"></div>
+    <div class="row">
+      <span class="badge" id="buffStatus">目前無生效 BUFF</span>
+      <span class="badge" id="bagWeightStatus">背包：0/24 格｜負重：0/200｜倉庫：0/40</span>
+    </div>
+    <div class="row" id="skillBar"></div>
+    <div class="row">
+      <button class="btn pri" id="btnHunt">攻擊野外魔物</button>
+      <button class="btn gold" id="btnBoss">挑戰區域 BOSS</button>
+      <button class="btn" id="btnExplore">探索新地圖</button>
+      <button class="btn" id="btnDropTest">模擬掉落裝備</button>
+    </div>
+  </div>
+
+  <!-- 每日任務與劇情任務 -->
+  <div class="panel">
+    <h3>每日任務與劇情任務</h3>
+    <div class="row">
+      <button class="btn gold" id="btnClaimAllDaily">一鍵領取已完成每日任務</button>
+      <span class="badge" id="dailyResetReminder">每日任務於台北 00:00 自動重置</span>
+    </div>
+    <div class="row">
+      <button class="btn gold" id="btnClaimAllStory">一鍵領取所有可領取劇情獎勵</button>
+    </div>
+    <div class="grid" id="storyQuestList"></div>
+  </div>
+
+  <!-- 背包、倉庫、強化與詞條洗鍊 -->
+  <div class="panel">
+    <h3>背包、倉庫、強化與詞條洗鍊</h3>
+    <div class="row">
+      <button class="btn pri" id="btnEquipBest">一鍵穿戴較強裝備</button>
+      <button class="btn" id="btnDepositUnequipped">一鍵存入非穿戴裝備</button>
+      <button class="btn" id="btnWithdrawAll">一鍵取出至背包</button>
+      <button class="btn gold" id="btnSalvageUnequipped">一鍵回收非穿戴裝備</button>
+    </div>
+    <div class="row">
+      <label>卷軸
+        <select id="selScroll">
+          <option value="normal">一般強化卷軸</option>
+          <option value="blessed">祝福強化卷軸</option>
+        </select>
+      </label>
+      <label><input id="chkProtect" type="checkbox" checked /> 使用防爆保護石</label>
+      <label>目標強化 <input id="inpTargetEnch" type="number" min="1" max="20" value="5" style="width:54px" /></label>
+      <button class="btn gold" id="btnBatchEnhance">一鍵連續強化</button>
+    </div>
+    <div class="row">
+      <label>洗鍊消耗
+        <select id="selRerollMode">
+          <option value="gold">消耗金幣</option>
+          <option value="stone">消耗洗鍊石</option>
+        </select>
+      </label>
+      <button class="btn pri" id="btnRerollSelected">洗鍊選中裝備詞條</button>
+      <button class="btn gold" id="btnRerollUnlocked">僅重骰未鎖定詞條</button>
+      <button class="btn gold" id="btnPityReroll">保底高數值重骰</button>
+    </div>
+    <div class="row">
+      <label>來源裝備 <select id="selTransferSrc"></select></label>
+      <label>目標裝備 <select id="selTransferDst"></select></label>
+      <label><input id="chkConsumeSource" type="checkbox" checked /> 消耗來源裝備 (費用5折)</label>
+      <button class="btn gold" id="btnTransferAffix">執行詞條轉移繼承</button>
+    </div>
+    <div class="row">
+      <span class="sub" id="transferPreviewHint">請選擇同類別的來源與目標裝備以預覽繼承結果</span>
+    </div>
+    <div class="grid" id="bagList"></div>
+  </div>
+
+  <!-- 戰報紀錄 -->
+  <div class="panel">
+    <h3>冒險戰報</h3>
+    <div id="battleLog"></div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
